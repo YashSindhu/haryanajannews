@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Haryana Jan News - Haryana, India and local news in Hindi and English.">
+  <title>Haryana Jan News | हरियाणा जन न्यूज़</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap nav">
+    <a class="brand" href="#"><span class="brand-mark">HJ</span><span><b>HARYANA JAN NEWS</b><small>हरियाणा की आवाज़, जनता की खबर</small></span></a>
+    <nav><a href="#latest" data-hi="ताज़ा खबरें" data-en="Latest">ताज़ा खबरें</a><a href="#categories" data-hi="श्रेणियाँ" data-en="Categories">श्रेणियाँ</a><a href="#about" data-hi="हमारे बारे में" data-en="About">हमारे बारे में</a></nav>
+    <div class="nav-actions"><button id="langBtn" class="lang-btn">EN</button><button id="adminOpen" class="admin-btn">Admin Login</button><button id="mobileMenu" class="mobile-menu">☰</button></div>
+  </div>
+</header>
+<div class="breaking"><div class="breaking-label" data-hi="ब्रेकिंग न्यूज़" data-en="BREAKING">ब्रेकिंग न्यूज़</div><div id="breakingText" class="breaking-text">Haryana Jan News में आपका स्वागत है — ताज़ा खबरों के लिए जुड़े रहें।</div></div>
+<main class="wrap">
+  <section class="hero">
+    <div><p class="eyebrow" data-hi="आपके शहर से, आपके लिए" data-en="FROM YOUR REGION, FOR YOU">आपके शहर से, आपके लिए</p><h1 data-hi="खबर वही, जो <em>मायने रखती है।</em>" data-en="News that <em>matters.</em>">खबर वही, जो <em>मायने रखती है।</em></h1><p class="hero-sub" data-hi="हरियाणा, देश और दुनिया की भरोसेमंद खबरें — एक ही जगह।" data-en="Trusted updates from Haryana, India and around the world — all in one place.">हरियाणा, देश और दुनिया की भरोसेमंद खबरें — एक ही जगह।</p></div>
+    <div class="hero-side"><span class="live-dot"></span><span data-hi="लाइव अपडेट्स" data-en="LIVE UPDATES">लाइव अपडेट्स</span><strong id="todayDate"></strong><small>HARYANA • INDIA • WORLD</small></div>
+  </section>
+  <section id="categories" class="category-strip">
+    <button class="chip active" data-cat="All" data-hi="सभी खबरें" data-en="All news">सभी खबरें</button>
+    <button class="chip" data-cat="Haryana">हरियाणा</button><button class="chip" data-cat="Politics">राजनीति</button><button class="chip" data-cat="Education">शिक्षा</button><button class="chip" data-cat="Jobs">नौकरी</button><button class="chip" data-cat="Crime">अपराध</button><button class="chip" data-cat="Sports">खेल</button><button class="chip" data-cat="India">देश</button>
+  </section>
+  <section class="section-head" id="latest"><div><p class="eyebrow" data-hi="ताज़ा अपडेट" data-en="THE LATEST">ताज़ा अपडेट</p><h2 data-hi="आज की बड़ी खबरें" data-en="Top stories today">आज की बड़ी खबरें</h2></div><div class="search"><span>⌕</span><input id="searchInput" placeholder="खबर खोजें / Search news"></div></section>
+  <div id="status" class="status">खबरें लोड हो रही हैं…</div>
+  <section id="newsGrid" class="news-grid"></section>
+  <section id="emptyState" class="empty hidden"><div>📰</div><h3 data-hi="अभी कोई खबर प्रकाशित नहीं हुई" data-en="No stories published yet">अभी कोई खबर प्रकाशित नहीं हुई</h3><p data-hi="एडमिन लॉगिन करके पहली खबर प्रकाशित करें।" data-en="Sign in as admin to publish your first story.">एडमिन लॉगिन करके पहली खबर प्रकाशित करें।</p></section>
+  <section id="about" class="about"><div><p class="eyebrow">HARYANA JAN NEWS</p><h2 data-hi="आपकी खबर। आपकी आवाज़।" data-en="Your news. Your voice.">आपकी खबर। आपकी आवाज़।</h2></div><p data-hi="हमारा उद्देश्य है हरियाणा और आसपास की ज़रूरी खबरें साफ़, तेज़ और ज़िम्मेदारी से आप तक पहुँचाना।" data-en="Our goal is to bring you important news from Haryana and beyond with clarity, speed and responsibility.">हमारा उद्देश्य है हरियाणा और आसपास की ज़रूरी खबरें साफ़, तेज़ और ज़िम्मेदारी से आप तक पहुँचाना।</p></section>
+</main>
+<footer><div class="wrap footer-inner"><span>© <span id="year"></span> HARYANA JAN NEWS</span><span data-hi="सटीक खबर • निष्पक्ष आवाज़" data-en="Accurate reporting • Independent voice">सटीक खबर • निष्पक्ष आवाज़</span><button id="footerAdmin">Admin</button></div></footer>
+
+<div id="loginModal" class="modal hidden"><div class="modal-card narrow"><button class="close" data-close="loginModal">×</button><p class="eyebrow">EDITOR ACCESS</p><h2>Admin Login</h2><p class="muted">Sign in with your authorised editor account.</p><form id="loginForm"><label>Email<input id="loginEmail" type="email" required autocomplete="username"></label><label>Password<input id="loginPassword" type="password" required autocomplete="current-password"></label><button class="primary full" type="submit">Sign in</button><p id="loginError" class="error"></p></form><small class="muted">Admin accounts are created securely in your Supabase dashboard. Public sign-up is disabled.</small></div></div>
+
+<div id="editorModal" class="modal hidden"><div class="modal-card editor-card"><button class="close" data-close="editorModal">×</button><div class="editor-head"><div><p class="eyebrow">HARYANA JAN NEWS</p><h2>Newsroom</h2></div><button id="logoutBtn" class="outline">Log out</button></div>
+  <div class="editor-tabs"><button class="tab active" data-tab="manage">Manage stories</button><button class="tab" data-tab="write">Write a story</button></div>
+  <div id="manageTab"><div id="adminStories" class="admin-stories"></div></div>
+  <div id="writeTab" class="hidden"><form id="storyForm" class="story-form">
+    <input type="hidden" id="storyId">
+    <div class="form-grid"><label>Headline (Hindi)<input id="titleHi" required maxlength="180" placeholder="खबर की हेडलाइन"></label><label>Headline (English)<input id="titleEn" maxlength="180" placeholder="News headline"></label></div>
+    <div class="form-grid"><label>Summary (Hindi)<textarea id="summaryHi" rows="2" required maxlength="350"></textarea></label><label>Summary (English)<textarea id="summaryEn" rows="2" maxlength="350"></textarea></label></div>
+    <div class="form-grid"><label>Article (Hindi)<textarea id="bodyHi" rows="7" required></textarea></label><label>Article (English)<textarea id="bodyEn" rows="7"></textarea></label></div>
+    <div class="form-grid"><label>Category<select id="category"><option>Haryana</option><option>Politics</option><option>Education</option><option>Jobs</option><option>Crime</option><option>Sports</option><option>India</option><option>World</option></select></label><label>News image<input id="imageFile" type="file" accept="image/*"><small class="muted">JPG, PNG or WebP. Max 5 MB.</small></label></div>
+    <div class="form-grid options"><label class="check"><input id="isBreaking" type="checkbox"> Mark as breaking news</label><label class="check"><input id="isPublished" type="checkbox" checked> Publish immediately</label></div>
+    <div class="form-actions"><button type="button" id="cancelEdit" class="outline">Cancel</button><button type="submit" class="primary">Save story</button></div><p id="saveMessage" class="error"></p>
+  </form></div>
+</div></div>
+<div id="articleModal" class="modal hidden"><div class="modal-card article-card"><button class="close" data-close="articleModal">×</button><div id="articleContent"></div></div></div>
+<div id="toast" class="toast"></div>
+<script src="config.js"></script><script src="app.js"></script>
+</body></html>
