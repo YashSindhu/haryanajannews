@@ -201,3 +201,70 @@ for select using (public.is_hjn_admin());
 drop policy if exists "Admins can delete news tips" on public.news_tips;
 create policy "Admins can delete news tips" on public.news_tips
 for delete using (public.is_hjn_admin());
+
+-- ============================================================
+-- ONE-CLICK TEAM / ADMIN MANAGEMENT (Admins only)
+-- Manage editors by email directly inside the Newsroom Dashboard.
+-- ============================================================
+
+create or replace function public.hjn_list_admins()
+returns table (user_id uuid, email text, created_at timestamptz)
+language plpgsql security definer set search_path = public, auth
+as $$
+begin
+  if not public.is_hjn_admin() then
+    raise exception 'Not authorized';
+  end if;
+  return query
+    select a.user_id, u.email::text, a.created_at
+    from public.admin_users a
+    join auth.users u on u.id = a.user_id
+    order by a.created_at asc;
+end;
+$$;
+
+create or replace function public.hjn_add_admin_by_email(target_email text)
+returns text
+language plpgsql security definer set search_path = public, auth
+as $$
+declare
+  v_uid uuid;
+begin
+  if not public.is_hjn_admin() then
+    raise exception 'Not authorized';
+  end if;
+  select id into v_uid
+  from auth.users
+  where lower(email) = lower(trim(target_email))
+  limit 1;
+  if v_uid is null then
+    raise exception 'No account found for that email. Ask them to sign up on the site first.';
+  end if;
+  insert into public.admin_users (user_id) values (v_uid)
+  on conflict (user_id) do nothing;
+  return 'Admin added successfully';
+end;
+$$;
+
+create or replace function public.hjn_remove_admin(target_user_id uuid)
+returns text
+language plpgsql security definer set search_path = public
+as $$
+begin
+  if not public.is_hjn_admin() then
+    raise exception 'Not authorized';
+  end if;
+  if target_user_id = auth.uid() then
+    raise exception 'You cannot remove yourself.';
+  end if;
+  delete from public.admin_users where user_id = target_user_id;
+  return 'Admin removed';
+end;
+$$;
+
+revoke all on function public.hjn_list_admins() from public, anon;
+revoke all on function public.hjn_add_admin_by_email(text) from public, anon;
+revoke all on function public.hjn_remove_admin(uuid) from public, anon;
+grant execute on function public.hjn_list_admins() to authenticated;
+grant execute on function public.hjn_add_admin_by_email(text) to authenticated;
+grant execute on function public.hjn_remove_admin(uuid) to authenticated;

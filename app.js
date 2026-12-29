@@ -1132,6 +1132,48 @@
     $("manageTab").classList.toggle("hidden", tab !== "manage");
     $("writeTab").classList.toggle("hidden", tab !== "write");
     $("tipsTab").classList.toggle("hidden", tab !== "tips");
+    $("teamTab").classList.toggle("hidden", tab !== "team");
+    if (tab === "team") refreshTeam();
+  }
+
+  async function refreshTeam() {
+    if (!sb) return;
+    $("teamMsg").textContent = "";
+    const { data, error } = await sb.rpc("hjn_list_admins");
+    if (error) {
+      $("adminTeamList").innerHTML = `<p class="muted" style="padding:12px 0;">One-time setup: run the <code>hjn_list_admins</code> block from <code>supabase/schema.sql</code> in Supabase SQL Editor to manage admins by email here.</p>`;
+      return;
+    }
+    const rows = data || [];
+    $("adminTeamList").innerHTML = rows
+      .map((a) => {
+        const isSelf = state.currentUser && state.currentUser.id === a.user_id;
+        return `
+          <div class="team-row">
+            <div>
+              <strong>${esc(a.email || a.user_id)} ${isSelf ? `<span class="pill pill-pub">You</span>` : ""}</strong>
+              <small>Added ${esc(timeAgo(a.created_at))}</small>
+            </div>
+            ${isSelf ? "" : `<button type="button" class="outline-sm delete" data-remove-admin="${esc(a.user_id)}" data-admin-email="${esc(a.email || "")}">Remove</button>`}
+          </div>`;
+      })
+      .join("");
+    $("adminTeamList").querySelectorAll("[data-remove-admin]").forEach((btn) => {
+      btn.onclick = () => {
+        askConfirm(
+          "Remove admin access?",
+          `${btn.dataset.adminEmail || "This user"} will no longer be able to edit or publish news.`,
+          async () => {
+            const { error: remErr } = await sb.rpc("hjn_remove_admin", { target_user_id: btn.dataset.removeAdmin });
+            if (remErr) toast(remErr.message, "error");
+            else {
+              toast("Admin removed", "success");
+              await refreshTeam();
+            }
+          }
+        );
+      };
+    });
   }
 
   async function refreshTips() {
@@ -1740,6 +1782,29 @@
       resetForm();
       switchTab("write");
     };
+    $("addAdminForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!sb) return;
+      const email = $("newAdminEmail").value.trim();
+      if (!email) return;
+      const btn = $("addAdminBtn");
+      btn.disabled = true;
+      $("teamMsg").textContent = "";
+      $("teamOk").textContent = "";
+      try {
+        const { error } = await sb.rpc("hjn_add_admin_by_email", { target_email: email });
+        if (error) {
+          $("teamMsg").textContent = error.message;
+          return;
+        }
+        $("newAdminEmail").value = "";
+        $("teamOk").textContent = `${email} is now an admin!`;
+        toast("Admin added!", "success");
+        await refreshTeam();
+      } finally {
+        btn.disabled = false;
+      }
+    });
     $("discardEditBtn").onclick = () => resetForm();
     $("cancelEdit").onclick = () => {
       resetForm();

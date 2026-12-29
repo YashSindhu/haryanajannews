@@ -304,6 +304,7 @@
         <button type="button" class="tab active" data-tab="manage">Manage stories</button>
         <button type="button" class="tab" data-tab="write" id="writeTabBtn">Write a story</button>
         <button type="button" class="tab" data-tab="tips" id="tipsTabBtn">News Tips <span id="tipsBadge" class="tab-badge hidden">0</span></button>
+        <button type="button" class="tab" data-tab="team" id="teamTabBtn">Team</button>
       </div>
 
       <div id="manageTab">
@@ -425,6 +426,16 @@
 
       <div id="tipsTab" class="hidden">
         <div id="adminTipsList" class="admin-tips-list"></div>
+      </div>
+
+      <div id="teamTab" class="hidden">
+        <form id="addAdminForm" class="team-add-form">
+          <input id="newAdminEmail" type="email" required placeholder="Enter registered user's email (e.g. editor@gmail.com)">
+          <button type="submit" id="addAdminBtn" class="primary">+ Make Admin</button>
+        </form>
+        <p id="teamMsg" class="error"></p>
+        <p id="teamOk" class="success-msg"></p>
+        <div id="adminTeamList" class="admin-team-list"></div>
       </div>
     </div>
   </div>
