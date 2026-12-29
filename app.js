@@ -167,6 +167,8 @@
       year: "numeric"
     });
     $("searchInput").placeholder = state.lang === "hi" ? "खोजें..." : "Search...";
+    const ms = $("mobileSearchInput");
+    if (ms) ms.placeholder = state.lang === "hi" ? "खबर खोजें / Search..." : "Search news...";
     updateAdminButtonUI();
   }
 
@@ -939,22 +941,32 @@
       },
       contact: {
         eyebrow: hi ? "संपर्क सूत्र" : "NEWSROOM DESK",
-        title: hi ? "खबर या सुझाव भेजें" : "Send a News Tip or Feedback",
-        html: hi
-          ? `<p>क्या आपके आसपास कोई बड़ी खबर, जनसमस्या या सकारात्मक पहल है? हमें ज़रूर बताएं:</p>
-             <ul>
-               <li>खबर के साथ स्पष्ट जगह (ज़िला/शहर), तारीख और सत्यापित जानकारी भेजें।</li>
-               <li>फ़ोटो या वीडियो भेजते समय सुनिश्चित करें कि वह असली और आपका स्वयं का हो।</li>
-               <li>गलती सुधार (Correction) के लिए खबर का लिंक और सही तथ्य साझा करें।</li>
-             </ul>
-             <p class="muted">संपादकीय संपर्क जानकारी जल्द ही एडमिन द्वारा यहाँ अपडेट की जा सकती है।</p>`
-          : `<p>Have a breaking update, civic issue, or local story from Haryana? Share verified details with our newsroom:</p>
-             <ul>
-               <li>Include location (district/city), date, and verifiable facts.</li>
-               <li>Only attach genuine photos or media you have permission to share.</li>
-               <li>For corrections, share the story link along with supporting evidence.</li>
-             </ul>
-             <p class="muted">Direct newsroom email/phone details can be configured here by the site admin.</p>`
+        title: hi ? "खबर या सुझाव भेजें" : "Send a News Tip",
+        html: `
+          <p class="muted">${
+            hi
+              ? "अपने इलाके की खबर, जनसमस्या या सुझाव सीधे हमारे न्यूज़रूम तक पहुँचाएं।"
+              : "Share local news, civic issues, or feedback directly with our newsroom."
+          }</p>
+          <form id="tipForm">
+            <div class="tip-form-grid">
+              <label>${hi ? "आपका नाम *" : "Your name *"}
+                <input id="tipName" required maxlength="80" placeholder="${hi ? "जैसे: अमित शर्मा" : "e.g. Amit Sharma"}">
+              </label>
+              <label>${hi ? "ज़िला / शहर" : "District / City"}
+                <input id="tipLocation" maxlength="100" placeholder="${hi ? "जैसे: रोहतक, हिसार" : "e.g. Rohtak, Hisar"}">
+              </label>
+            </div>
+            <label>${hi ? "फ़ोन या ईमेल (वैकल्पिक)" : "Phone or Email (optional)"}
+              <input id="tipContact" maxlength="120" placeholder="${hi ? "संपर्क के लिए" : "So our editor can follow up"}">
+            </label>
+            <label>${hi ? "खबर / संदेश *" : "Story / Message *"}
+              <textarea id="tipMessage" rows="4" required minlength="5" maxlength="2000" placeholder="${hi ? "पूरी जानकारी और तारीख लिखें..." : "Share details, date and facts..."}"></textarea>
+            </label>
+            <button type="submit" id="tipSubmitBtn" class="primary full">${hi ? "न्यूज़रूम को भेजें" : "Send to Newsroom"}</button>
+            <p id="tipError" class="error"></p>
+            <p id="tipSuccess" class="success-msg"></p>
+          </form>`
       },
       editorial: {
         eyebrow: hi ? "पत्रकारिता मानक" : "STANDARDS",
@@ -984,6 +996,42 @@
 
     const page = pages[key] || pages.about;
     $("infoContent").innerHTML = `<div class="info-body"><p class="eyebrow">${esc(page.eyebrow)}</p><h2>${esc(page.title)}</h2>${page.html}</div>`;
+    const tipForm = $("tipForm");
+    if (tipForm) {
+      tipForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!sb) return;
+        const btn = $("tipSubmitBtn");
+        btn.disabled = true;
+        $("tipError").textContent = "";
+        $("tipSuccess").textContent = "";
+        try {
+          const payload = {
+            name: $("tipName").value.trim(),
+            location: $("tipLocation").value.trim() || null,
+            contact: $("tipContact").value.trim() || null,
+            message: $("tipMessage").value.trim()
+          };
+          const { error } = await sb.from("news_tips").insert(payload);
+          if (error) {
+            $("tipError").textContent = isMissingTableError(error)
+              ? state.lang === "hi"
+                ? "सुझाव बॉक्स अभी तैयार नहीं है। कृपया बाद में प्रयास करें।"
+                : "Tip submission is not enabled yet. Please try again later."
+              : error.message;
+            return;
+          }
+          tipForm.reset();
+          $("tipSuccess").textContent =
+            state.lang === "hi"
+              ? "धन्यवाद! आपकी जानकारी हमारे न्यूज़रूम तक पहुँच गई है।"
+              : "Thank you! Your tip has been sent to our newsroom.";
+          toast(state.lang === "hi" ? "खबर भेज दी गई!" : "News tip submitted!", "success");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
     show("infoModal");
   }
 
@@ -1083,6 +1131,51 @@
     document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
     $("manageTab").classList.toggle("hidden", tab !== "manage");
     $("writeTab").classList.toggle("hidden", tab !== "write");
+    $("tipsTab").classList.toggle("hidden", tab !== "tips");
+  }
+
+  async function refreshTips() {
+    if (!sb) return;
+    const { data, error } = await sb.from("news_tips").select("*").order("created_at", { ascending: false });
+    if (error) {
+      $("tipsBadge").classList.add("hidden");
+      $("adminTipsList").innerHTML = isMissingTableError(error)
+        ? `<p class="muted" style="padding:18px 0;">Admin setup: run the <code>news_tips</code> block from <code>supabase/schema.sql</code> in Supabase SQL Editor to receive reader tips here.</p>`
+        : `<p class="error">${esc(error.message)}</p>`;
+      return;
+    }
+    const tips = data || [];
+    $("tipsBadge").textContent = tips.length;
+    $("tipsBadge").classList.toggle("hidden", tips.length === 0);
+    if (!tips.length) {
+      $("adminTipsList").innerHTML = `<p class="muted" style="text-align:center;padding:24px 0;">No reader tips yet.</p>`;
+      return;
+    }
+    $("adminTipsList").innerHTML = tips
+      .map(
+        (t) => `
+      <div class="tip-card">
+        <div class="tip-head">
+          <strong>${esc(t.name)}</strong>
+          <button type="button" class="outline-sm delete" data-del-tip="${esc(t.id)}">Delete</button>
+        </div>
+        <div class="tip-meta">
+          ${t.location ? `${esc(t.location)} • ` : ""}${t.contact ? `${esc(t.contact)} • ` : ""}${esc(timeAgo(t.created_at))}
+        </div>
+        <p class="tip-body">${esc(t.message)}</p>
+      </div>`
+      )
+      .join("");
+    $("adminTipsList").querySelectorAll("[data-del-tip]").forEach((btn) => {
+      btn.onclick = async () => {
+        const { error: delErr } = await sb.from("news_tips").delete().eq("id", btn.dataset.delTip);
+        if (delErr) toast(delErr.message, "error");
+        else {
+          toast("Tip removed", "success");
+          await refreshTips();
+        }
+      };
+    });
   }
 
   function renderAdminStats() {
@@ -1182,6 +1275,7 @@
     state.adminStories = data || [];
     renderAdminStats();
     renderAdminList();
+    refreshTips();
   }
 
   function editStory(s) {
@@ -1283,6 +1377,24 @@
     setImagePreview(state.previewObjectUrl);
   }
 
+  async function compressImage(file) {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const maxW = 1400;
+      const scale = bitmap.width > maxW ? maxW / bitmap.width : 1;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
+      if (!blob || blob.size >= file.size) return file;
+      return new File([blob], `${crypto.randomUUID()}.webp`, { type: "image/webp" });
+    } catch {
+      return file;
+    }
+  }
+
   /* ============ Event Wiring ============ */
   function bindEvents() {
     $("langBtn").onclick = () => {
@@ -1318,6 +1430,19 @@
       $("mobileMenu").setAttribute("aria-expanded", String(open));
     };
 
+    $("mobileSearchBtn").onclick = () => {
+      const open = $("mainNav").classList.add("mobile-show");
+      $("mobileMenu").setAttribute("aria-expanded", "true");
+      setTimeout(() => $("mobileSearchInput").focus(), 40);
+      return open;
+    };
+
+    $("mobileSearchInput").oninput = () => {
+      $("searchInput").value = $("mobileSearchInput").value;
+      state.visibleCount = PAGE_SIZE;
+      render();
+    };
+
     $("refreshBtn").onclick = () => loadStories(true);
     $("retryBtn").onclick = () => loadStories(true);
 
@@ -1331,16 +1456,22 @@
     });
 
     $("searchInput").oninput = () => {
+      const ms = $("mobileSearchInput");
+      if (ms && ms.value !== $("searchInput").value) ms.value = $("searchInput").value;
       state.visibleCount = PAGE_SIZE;
       render();
     };
     $("clearSearchBtn").onclick = () => {
       $("searchInput").value = "";
+      const ms = $("mobileSearchInput");
+      if (ms) ms.value = "";
       render();
       $("searchInput").focus();
     };
     const resetAllFilters = () => {
       $("searchInput").value = "";
+      const ms = $("mobileSearchInput");
+      if (ms) ms.value = "";
       setCategory("All");
     };
     $("resetFilterBtn").onclick = resetAllFilters;
@@ -1453,11 +1584,57 @@
       }
     });
 
+    const sendPasswordReset = async (emailInputId, errId, okId) => {
+      if (!sb) return;
+      $(errId).textContent = "";
+      $(okId).textContent = "";
+      const email = $(emailInputId).value.trim();
+      if (!email) {
+        $(errId).textContent = state.lang === "hi" ? "कृपया पहले अपना ईमेल लिखें।" : "Please enter your email address first.";
+        $(emailInputId).focus();
+        return;
+      }
+      const { error } = await sb.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname
+      });
+      if (error) {
+        $(errId).textContent = error.message;
+      } else {
+        $(okId).textContent =
+          state.lang === "hi"
+            ? "पासवर्ड रीसेट लिंक आपके ईमेल पर भेज दिया गया है!"
+            : "Password reset link sent! Check your email inbox.";
+      }
+    };
+
+    $("forgotPassBtn").onclick = () => sendPasswordReset("authEmail", "authError", "authSuccess");
+    $("adminForgotBtn").onclick = () => sendPasswordReset("loginEmail", "loginError", "loginSuccess");
+
+    $("resetForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!sb) return;
+      const btn = $("resetSubmitBtn");
+      btn.disabled = true;
+      $("resetError").textContent = "";
+      try {
+        const { error } = await sb.auth.updateUser({ password: $("newPasswordInput").value });
+        if (error) {
+          $("resetError").textContent = error.message;
+          return;
+        }
+        $("newPasswordInput").value = "";
+        hide("resetModal");
+        toast(state.lang === "hi" ? "पासवर्ड अपडेट हो गया!" : "Password updated!", "success");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
     document.querySelectorAll("[data-close]").forEach((b) => {
       b.onclick = () => hide(b.dataset.close);
     });
 
-    ["authModal", "savedModal", "loginModal", "editorModal", "articleModal", "infoModal", "confirmModal"].forEach((id) => {
+    ["resetModal", "authModal", "savedModal", "loginModal", "editorModal", "articleModal", "infoModal", "confirmModal"].forEach((id) => {
       $(id).addEventListener("click", (e) => {
         if (e.target.id === id) hide(id);
       });
@@ -1465,7 +1642,7 @@
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        ["confirmModal", "infoModal", "savedModal", "authModal", "articleModal", "editorModal", "loginModal"].forEach((id) => {
+        ["confirmModal", "infoModal", "savedModal", "resetModal", "authModal", "articleModal", "editorModal", "loginModal"].forEach((id) => {
           if (!$(id).classList.contains("hidden")) hide(id);
         });
       }
@@ -1656,12 +1833,18 @@
             $("saveMessage").textContent = "Image must be under 5 MB.";
             return;
           }
-          const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+          const originalKB = Math.round(file.size / 1024);
+          const uploadFile = await compressImage(file);
+          const compressedKB = Math.round(uploadFile.size / 1024);
+          const ext = uploadFile.type === "image/webp" ? "webp" : uploadFile.type === "image/png" ? "png" : "jpg";
           const path = `${crypto.randomUUID()}.${ext}`;
-          const up = await sb.storage.from("news-images").upload(path, file, { contentType: file.type, upsert: false });
+          const up = await sb.storage.from("news-images").upload(path, uploadFile, { contentType: uploadFile.type, upsert: false });
           if (up.error) {
             $("saveMessage").textContent = `Image upload failed: ${up.error.message}`;
             return;
+          }
+          if (uploadFile.size < file.size) {
+            toast(`Image compressed: ${originalKB} KB → ${compressedKB} KB`);
           }
           imageUrl = sb.storage.from("news-images").getPublicUrl(path).data.publicUrl;
         } else if (imageUrl && !safeImgUrl(imageUrl)) {
@@ -1713,6 +1896,11 @@
 
     if (sb) {
       sb.auth.onAuthStateChange(async (event, session) => {
+        if (event === "PASSWORD_RECOVERY") {
+          $("resetError").textContent = "";
+          show("resetModal");
+          return;
+        }
         if (event === "SIGNED_IN" && session?.user && state.currentUser?.id !== session.user.id) {
           await checkAdminStatus(session.user);
           await loadBookmarks();

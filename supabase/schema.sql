@@ -174,3 +174,30 @@ for insert to authenticated with check (user_id = auth.uid());
 drop policy if exists "Users or admins can delete comments" on public.comments;
 create policy "Users or admins can delete comments" on public.comments
 for delete using (user_id = auth.uid() or public.is_hjn_admin());
+
+-- ============================================================
+-- NEWS TIPS / CONTACT SUBMISSIONS (Public submit, Admin read)
+-- ============================================================
+
+create table if not exists public.news_tips (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(trim(name)) between 1 and 80),
+  contact text check (contact is null or char_length(contact) <= 120),
+  location text check (location is null or char_length(location) <= 100),
+  message text not null check (char_length(trim(message)) between 5 and 2000),
+  created_at timestamptz not null default now()
+);
+
+alter table public.news_tips enable row level security;
+
+drop policy if exists "Public can submit news tips" on public.news_tips;
+create policy "Public can submit news tips" on public.news_tips
+for insert with check (true);
+
+drop policy if exists "Admins can read news tips" on public.news_tips;
+create policy "Admins can read news tips" on public.news_tips
+for select using (public.is_hjn_admin());
+
+drop policy if exists "Admins can delete news tips" on public.news_tips;
+create policy "Admins can delete news tips" on public.news_tips
+for delete using (public.is_hjn_admin());

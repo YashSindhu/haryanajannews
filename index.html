@@ -11,7 +11,17 @@
   <meta name="twitter:card" content="summary_large_image">
   <title>Haryana Jan News | हरियाणा जन न्यूज़</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="favicon.svg">
   <link rel="manifest" href="manifest.json">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "NewsMediaOrganization",
+    "name": "Haryana Jan News",
+    "alternateName": "हरियाणा जन न्यूज़",
+    "description": "हरियाणा, देश और दुनिया की तेज़, निष्पक्ष और भरोसेमंद खबरें।"
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -31,6 +41,10 @@
       </a>
 
       <nav id="mainNav" class="nav" aria-label="Categories">
+        <div class="mobile-search-wrap">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="mobileSearchInput" type="search" placeholder="खबर खोजें / Search..." aria-label="Search news">
+        </div>
         <a href="#top" data-cat-link="All" class="nav-link active" data-hi="होम" data-en="All">होम</a>
         <a href="#latest" data-cat-link="Haryana" class="nav-link" data-hi="हरियाणा" data-en="Haryana">हरियाणा</a>
         <a href="#latest" data-cat-link="Politics" class="nav-link" data-hi="राजनीति" data-en="Politics">राजनीति</a>
@@ -71,6 +85,7 @@
             <button type="button" id="userSignOutBtn" class="menu-danger" role="menuitem" data-hi="लॉग आउट" data-en="Sign out">लॉग आउट</button>
           </div>
         </div>
+        <button type="button" id="mobileSearchBtn" class="mobile-menu mobile-search-btn" aria-label="Search">⌕</button>
         <button type="button" id="mobileMenu" class="mobile-menu" aria-label="Open menu" aria-expanded="false">☰</button>
       </div>
     </div>
@@ -198,8 +213,26 @@
           <input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="••••••••">
         </label>
         <button id="authSubmitBtn" class="primary full" type="submit">Sign in</button>
+        <button id="forgotPassBtn" class="forgot-link" type="button" data-hi="पासवर्ड भूल गए?" data-en="Forgot password?">पासवर्ड भूल गए?</button>
         <p id="authError" class="error"></p>
         <p id="authSuccess" class="success-msg"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Password Reset Modal (opened from email recovery link) -->
+  <div id="resetModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+    <div class="modal-card narrow">
+      <button type="button" class="close" data-close="resetModal" aria-label="Close">×</button>
+      <p class="eyebrow">SECURITY</p>
+      <h2 id="resetTitle" data-hi="नया पासवर्ड सेट करें" data-en="Set New Password">नया पासवर्ड सेट करें</h2>
+      <form id="resetForm">
+        <label>
+          <span data-hi="नया पासवर्ड (कम से कम 6 अक्षर)" data-en="New password (min 6 characters)">नया पासवर्ड (कम से कम 6 अक्षर)</span>
+          <input id="newPasswordInput" type="password" minlength="6" required autocomplete="new-password" placeholder="••••••••">
+        </label>
+        <button id="resetSubmitBtn" class="primary full" type="submit" data-hi="पासवर्ड अपडेट करें" data-en="Update password">पासवर्ड अपडेट करें</button>
+        <p id="resetError" class="error"></p>
       </form>
     </div>
   </div>
@@ -234,7 +267,9 @@
           <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••">
         </label>
         <button id="loginSubmitBtn" class="primary full" type="submit">Sign in</button>
+        <button id="adminForgotBtn" class="forgot-link" type="button">Forgot password?</button>
         <p id="loginError" class="error"></p>
+        <p id="loginSuccess" class="success-msg"></p>
       </form>
       <small class="muted">Admin accounts are managed in Supabase. Public sign-up is disabled.</small>
     </div>
@@ -266,6 +301,7 @@
       <div class="editor-tabs">
         <button type="button" class="tab active" data-tab="manage">Manage stories</button>
         <button type="button" class="tab" data-tab="write" id="writeTabBtn">Write a story</button>
+        <button type="button" class="tab" data-tab="tips" id="tipsTabBtn">News Tips <span id="tipsBadge" class="tab-badge hidden">0</span></button>
       </div>
 
       <div id="manageTab">
@@ -383,6 +419,10 @@
             <button type="submit" id="saveStoryBtn" class="primary">Save & Publish</button>
           </div>
         </form>
+      </div>
+
+      <div id="tipsTab" class="hidden">
+        <div id="adminTipsList" class="admin-tips-list"></div>
       </div>
     </div>
   </div>
