@@ -1,6 +1,10 @@
 # Haryana Jan News — free-hosted news portal
 
-A responsive Hindi + English news portal with a secure editor login, article publishing, drafts, categories, breaking-news ticker, search, and image uploads.
+- **Live Website:** https://haryanajannews.vercel.app/
+- **Admin Newsroom Shortcut:** https://haryanajannews.vercel.app/?admin=1
+- **GitHub Repository:** https://github.com/YashSindhu/haryanajannews
+
+A responsive Hindi + English news portal with a secure editor login, article publishing, drafts, categories, breaking-news ticker, search, dark mode, reader accounts (bookmarks, likes, comments), news tip inbox, and WebP image uploads.
 
 ## Stack and cost
 
