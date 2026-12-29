@@ -1,57 +1,433 @@
 <!doctype html>
 <html lang="hi">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101827">
-  <meta name="description" content="Haryana Jan News - Haryana, India and local news in Hindi and English.">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1115">
+  <meta name="description" content="Haryana Jan News — हरियाणा, देश और दुनिया की तेज़, निष्पक्ष और भरोसेमंद खबरें।">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Haryana Jan News | हरियाणा जन न्यूज़">
+  <meta property="og:description" content="हरियाणा की आवाज़, जनता की खबर — ताज़ा खबरें हिंदी और अंग्रेज़ी में।">
+  <meta name="twitter:card" content="summary_large_image">
   <title>Haryana Jan News | हरियाणा जन न्यूज़</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="manifest" href="manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-<header class="topbar">
-  <div class="wrap nav">
-    <a class="brand" href="#"><span class="brand-mark">HJ</span><span><b>HARYANA JAN NEWS</b><small>हरियाणा की आवाज़, जनता की खबर</small></span></a>
-    <nav><a href="#latest" data-hi="ताज़ा खबरें" data-en="Latest">ताज़ा खबरें</a><a href="#categories" data-hi="श्रेणियाँ" data-en="Categories">श्रेणियाँ</a><a href="#about" data-hi="हमारे बारे में" data-en="About">हमारे बारे में</a></nav>
-    <div class="nav-actions"><button id="langBtn" class="lang-btn">EN</button><button id="adminOpen" class="admin-btn">Admin Login</button><button id="mobileMenu" class="mobile-menu">☰</button></div>
+  <!-- Single Clean Sticky Header -->
+  <header class="header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" id="brandHome">
+        <span class="brand-mark">HJ</span>
+        <span class="brand-text">
+          <span class="brand-hi">हरियाणा जन न्यूज़</span>
+          <span class="brand-en">HARYANA JAN NEWS</span>
+        </span>
+      </a>
+
+      <nav id="mainNav" class="nav" aria-label="Categories">
+        <a href="#top" data-cat-link="All" class="nav-link active" data-hi="होम" data-en="All">होम</a>
+        <a href="#latest" data-cat-link="Haryana" class="nav-link" data-hi="हरियाणा" data-en="Haryana">हरियाणा</a>
+        <a href="#latest" data-cat-link="Politics" class="nav-link" data-hi="राजनीति" data-en="Politics">राजनीति</a>
+        <a href="#latest" data-cat-link="Education" class="nav-link" data-hi="शिक्षा" data-en="Education">शिक्षा</a>
+        <a href="#latest" data-cat-link="Jobs" class="nav-link" data-hi="नौकरी" data-en="Jobs">नौकरी</a>
+        <a href="#latest" data-cat-link="Crime" class="nav-link" data-hi="अपराध" data-en="Crime">अपराध</a>
+        <a href="#latest" data-cat-link="Sports" class="nav-link" data-hi="खेल" data-en="Sports">खेल</a>
+        <a href="#latest" data-cat-link="India" class="nav-link" data-hi="देश" data-en="India">देश</a>
+        <a href="#latest" data-cat-link="World" class="nav-link" data-hi="दुनिया" data-en="World">दुनिया</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="searchInput" type="search" placeholder="खोजें..." aria-label="Search news">
+          <button type="button" id="clearSearchBtn" class="clear-search hidden" aria-label="Clear search">×</button>
+        </div>
+        <button type="button" id="langBtn" class="icon-pill" title="Switch language">EN</button>
+        <button type="button" id="themeBtn" class="icon-sq" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">☾</button>
+        <button type="button" id="authOpenBtn" class="signin-btn" data-hi="लॉगिन" data-en="Sign in">लॉगिन</button>
+        <div id="userMenuWrap" class="user-menu-wrap hidden">
+          <button type="button" id="userMenuBtn" class="user-avatar-btn" aria-haspopup="menu" aria-expanded="false">
+            <span id="userAvatar" class="user-avatar">U</span>
+            <span id="userShortName" class="user-short-name">Account</span>
+          </button>
+          <div id="userDropdown" class="user-dropdown hidden" role="menu">
+            <div class="dropdown-user-info">
+              <strong id="dropdownName">Reader</strong>
+              <small id="dropdownEmail"></small>
+            </div>
+            <button type="button" id="openSavedBtn" role="menuitem">
+              <span data-hi="सेव की गई खबरें" data-en="Saved articles">सेव की गई खबरें</span>
+              <span id="savedCountBadge" class="menu-count">0</span>
+            </button>
+            <button type="button" id="dropdownNewsroomBtn" class="hidden" role="menuitem">
+              <span data-hi="न्यूज़रूम डैशबोर्ड" data-en="Newsroom Dashboard">न्यूज़रूम डैशबोर्ड</span>
+            </button>
+            <button type="button" id="userSignOutBtn" class="menu-danger" role="menuitem" data-hi="लॉग आउट" data-en="Sign out">लॉग आउट</button>
+          </div>
+        </div>
+        <button type="button" id="mobileMenu" class="mobile-menu" aria-label="Open menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Slim Breaking Strip -->
+  <div class="ticker-bar" role="region" aria-label="Breaking news">
+    <div class="wrap ticker-inner">
+      <span class="ticker-tag"><span class="pulse-dot"></span><span data-hi="लाइव" data-en="LIVE">लाइव</span></span>
+      <div class="ticker-viewport">
+        <div id="breakingTrack" class="ticker-track">
+          <span class="ticker-item" data-hi="Haryana Jan News — ताज़ा और निष्पक्ष खबरों के लिए जुड़े रहें।" data-en="Haryana Jan News — stay updated with trusted reporting.">Haryana Jan News — ताज़ा और निष्पक्ष खबरों के लिए जुड़े रहें।</span>
+        </div>
+      </div>
+      <span id="todayDate" class="ticker-date"></span>
+      <button type="button" id="refreshBtn" class="ticker-refresh" title="Refresh" aria-label="Refresh news">↻</button>
+    </div>
   </div>
-</header>
-<div class="breaking"><div class="breaking-label" data-hi="ब्रेकिंग न्यूज़" data-en="BREAKING">ब्रेकिंग न्यूज़</div><div id="breakingText" class="breaking-text">Haryana Jan News में आपका स्वागत है — ताज़ा खबरों के लिए जुड़े रहें।</div></div>
-<main class="wrap">
-  <section class="hero">
-    <div><p class="eyebrow" data-hi="आपके शहर से, आपके लिए" data-en="FROM YOUR REGION, FOR YOU">आपके शहर से, आपके लिए</p><h1 data-hi="खबर वही, जो <em>मायने रखती है।</em>" data-en="News that <em>matters.</em>">खबर वही, जो <em>मायने रखती है।</em></h1><p class="hero-sub" data-hi="हरियाणा, देश और दुनिया की भरोसेमंद खबरें — एक ही जगह।" data-en="Trusted updates from Haryana, India and around the world — all in one place.">हरियाणा, देश और दुनिया की भरोसेमंद खबरें — एक ही जगह।</p></div>
-    <div class="hero-side"><span class="live-dot"></span><span data-hi="लाइव अपडेट्स" data-en="LIVE UPDATES">लाइव अपडेट्स</span><strong id="todayDate"></strong><small>HARYANA • INDIA • WORLD</small></div>
-  </section>
-  <section id="categories" class="category-strip">
-    <button class="chip active" data-cat="All" data-hi="सभी खबरें" data-en="All news">सभी खबरें</button>
-    <button class="chip" data-cat="Haryana">हरियाणा</button><button class="chip" data-cat="Politics">राजनीति</button><button class="chip" data-cat="Education">शिक्षा</button><button class="chip" data-cat="Jobs">नौकरी</button><button class="chip" data-cat="Crime">अपराध</button><button class="chip" data-cat="Sports">खेल</button><button class="chip" data-cat="India">देश</button>
-  </section>
-  <section class="section-head" id="latest"><div><p class="eyebrow" data-hi="ताज़ा अपडेट" data-en="THE LATEST">ताज़ा अपडेट</p><h2 data-hi="आज की बड़ी खबरें" data-en="Top stories today">आज की बड़ी खबरें</h2></div><div class="search"><span>⌕</span><input id="searchInput" placeholder="खबर खोजें / Search news"></div></section>
-  <div id="status" class="status">खबरें लोड हो रही हैं…</div>
-  <section id="newsGrid" class="news-grid"></section>
-  <section id="emptyState" class="empty hidden"><div>📰</div><h3 data-hi="अभी कोई खबर प्रकाशित नहीं हुई" data-en="No stories published yet">अभी कोई खबर प्रकाशित नहीं हुई</h3><p data-hi="एडमिन लॉगिन करके पहली खबर प्रकाशित करें।" data-en="Sign in as admin to publish your first story.">एडमिन लॉगिन करके पहली खबर प्रकाशित करें।</p></section>
-  <section id="about" class="about"><div><p class="eyebrow">HARYANA JAN NEWS</p><h2 data-hi="आपकी खबर। आपकी आवाज़।" data-en="Your news. Your voice.">आपकी खबर। आपकी आवाज़।</h2></div><p data-hi="हमारा उद्देश्य है हरियाणा और आसपास की ज़रूरी खबरें साफ़, तेज़ और ज़िम्मेदारी से आप तक पहुँचाना।" data-en="Our goal is to bring you important news from Haryana and beyond with clarity, speed and responsibility.">हमारा उद्देश्य है हरियाणा और आसपास की ज़रूरी खबरें साफ़, तेज़ और ज़िम्मेदारी से आप तक पहुँचाना।</p></section>
-</main>
-<footer><div class="wrap footer-inner"><span>© <span id="year"></span> HARYANA JAN NEWS</span><span data-hi="सटीक खबर • निष्पक्ष आवाज़" data-en="Accurate reporting • Independent voice">सटीक खबर • निष्पक्ष आवाज़</span><button id="footerAdmin">Admin</button></div></footer>
 
-<div id="loginModal" class="modal hidden"><div class="modal-card narrow"><button class="close" data-close="loginModal">×</button><p class="eyebrow">EDITOR ACCESS</p><h2>Admin Login</h2><p class="muted">Sign in with your authorised editor account.</p><form id="loginForm"><label>Email<input id="loginEmail" type="email" required autocomplete="username"></label><label>Password<input id="loginPassword" type="password" required autocomplete="current-password"></label><button class="primary full" type="submit">Sign in</button><p id="loginError" class="error"></p></form><small class="muted">Admin accounts are created securely in your Supabase dashboard. Public sign-up is disabled.</small></div></div>
+  <!-- Main Content -->
+  <main id="top" class="wrap main">
+    <!-- Loading Skeleton -->
+    <section id="loadingSkeleton" class="skeleton-hero">
+      <div class="skel skel-main"></div>
+    </section>
 
-<div id="editorModal" class="modal hidden"><div class="modal-card editor-card"><button class="close" data-close="editorModal">×</button><div class="editor-head"><div><p class="eyebrow">HARYANA JAN NEWS</p><h2>Newsroom</h2></div><button id="logoutBtn" class="outline">Log out</button></div>
-  <div class="editor-tabs"><button class="tab active" data-tab="manage">Manage stories</button><button class="tab" data-tab="write">Write a story</button></div>
-  <div id="manageTab"><div id="adminStories" class="admin-stories"></div></div>
-  <div id="writeTab" class="hidden"><form id="storyForm" class="story-form">
-    <input type="hidden" id="storyId">
-    <div class="form-grid"><label>Headline (Hindi)<input id="titleHi" required maxlength="180" placeholder="खबर की हेडलाइन"></label><label>Headline (English)<input id="titleEn" maxlength="180" placeholder="News headline"></label></div>
-    <div class="form-grid"><label>Summary (Hindi)<textarea id="summaryHi" rows="2" required maxlength="350"></textarea></label><label>Summary (English)<textarea id="summaryEn" rows="2" maxlength="350"></textarea></label></div>
-    <div class="form-grid"><label>Article (Hindi)<textarea id="bodyHi" rows="7" required></textarea></label><label>Article (English)<textarea id="bodyEn" rows="7"></textarea></label></div>
-    <div class="form-grid"><label>Category<select id="category"><option>Haryana</option><option>Politics</option><option>Education</option><option>Jobs</option><option>Crime</option><option>Sports</option><option>India</option><option>World</option></select></label><label>News image<input id="imageFile" type="file" accept="image/*"><small class="muted">JPG, PNG or WebP. Max 5 MB.</small></label></div>
-    <div class="form-grid options"><label class="check"><input id="isBreaking" type="checkbox"> Mark as breaking news</label><label class="check"><input id="isPublished" type="checkbox" checked> Publish immediately</label></div>
-    <div class="form-actions"><button type="button" id="cancelEdit" class="outline">Cancel</button><button type="submit" class="primary">Save story</button></div><p id="saveMessage" class="error"></p>
-  </form></div>
-</div></div>
-<div id="articleModal" class="modal hidden"><div class="modal-card article-card"><button class="close" data-close="articleModal">×</button><div id="articleContent"></div></div></div>
-<div id="toast" class="toast"></div>
-<script src="config.js"></script><script src="app.js"></script>
-</body></html>
+    <!-- Error Banner -->
+    <div id="errorBanner" class="error-banner hidden" role="alert">
+      <span id="errorBannerText"></span>
+      <button type="button" id="retryBtn" class="outline-sm" data-hi="दोबारा प्रयास करें" data-en="Retry">दोबारा प्रयास करें</button>
+    </div>
+
+    <!-- Lead Featured Hero -->
+    <section id="featuredSection" class="featured hidden" aria-label="Featured story"></section>
+
+    <!-- Empty Welcome Hero (only if 0 stories exist) -->
+    <section id="welcomeHero" class="welcome hidden">
+      <span class="eyebrow" data-hi="हरियाणा जन न्यूज़" data-en="HARYANA JAN NEWS">हरियाणा जन न्यूज़</span>
+      <h1 data-hi="खबर वही, जो <em>मायने रखती है।</em>" data-en="News that <em>matters.</em>">खबर वही, जो <em>मायने रखती है।</em></h1>
+      <p data-hi="हरियाणा, देश और दुनिया की साफ़, तेज़ और निष्पक्ष खबरें।" data-en="Clear, fast, and independent news from Haryana, India and the world.">हरियाणा, देश और दुनिया की साफ़, तेज़ और निष्पक्ष खबरें।</p>
+      <div class="welcome-actions">
+        <button type="button" class="primary" id="heroAdminBtn" data-hi="पहली खबर लिखें" data-en="Publish first story">पहली खबर लिखें</button>
+        <button type="button" class="outline" data-info="contact" data-hi="खबर भेजें" data-en="Send a tip">खबर भेजें</button>
+      </div>
+    </section>
+
+    <!-- Stories Feed -->
+    <section id="latest" class="feed">
+      <div class="section-head" id="feedHead">
+        <div class="head-left">
+          <h2 id="sectionTitle" data-hi="ताज़ा खबरें" data-en="Latest Stories">ताज़ा खबरें</h2>
+          <span id="status" class="status"></span>
+        </div>
+        <button type="button" id="resetFilterBtn" class="link-chip hidden" data-hi="सभी खबरें दिखाएं ×" data-en="Show all ×">सभी खबरें दिखाएं ×</button>
+      </div>
+
+      <div id="newsGrid" class="news-grid" aria-live="polite"></div>
+
+      <div id="loadMoreWrap" class="load-more-wrap hidden">
+        <button type="button" id="loadMoreBtn" class="outline" data-hi="और खबरें देखें" data-en="Load more">और खबरें देखें</button>
+      </div>
+
+      <div id="emptyState" class="empty hidden">
+        <h3 id="emptyTitle" data-hi="इस श्रेणी में अभी कोई खबर नहीं" data-en="No stories here yet">इस श्रेणी में अभी कोई खबर नहीं</h3>
+        <p id="emptySub" data-hi="दूसरी श्रेणी देखें या खोज बदलकर प्रयास करें।" data-en="Try another category or search term.">दूसरी श्रेणी देखें या खोज बदलकर प्रयास करें।</p>
+        <button type="button" id="emptyResetBtn" class="primary hidden" data-hi="सभी खबरें देखें" data-en="View all news">सभी खबरें देखें</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimal Clean Footer -->
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <strong>HARYANA JAN NEWS</strong>
+        <span data-hi="सटीक खबर • निष्पक्ष आवाज़" data-en="Accurate • Independent">सटीक खबर • निष्पक्ष आवाज़</span>
+      </div>
+
+      <div class="footer-links">
+        <button type="button" data-info="about" data-hi="हमारे बारे में" data-en="About">हमारे बारे में</button>
+        <button type="button" data-info="contact" data-hi="खबर भेजें" data-en="Contact">खबर भेजें</button>
+        <button type="button" data-info="editorial" data-hi="नीति" data-en="Editorial Policy">नीति</button>
+        <button type="button" data-info="privacy" data-hi="गोपनीयता" data-en="Privacy">गोपनीयता</button>
+      </div>
+
+      <div class="footer-right">
+        <span>© <span id="year"></span></span>
+        <button type="button" id="footerAdmin" class="footer-admin">Admin Login</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scroll to Top -->
+  <button type="button" id="scrollTopBtn" class="scroll-top hidden" aria-label="Scroll to top">↑</button>
+
+  <!-- Reader Login / Sign Up Modal -->
+  <div id="authModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="modal-card narrow">
+      <button type="button" class="close" data-close="authModal" aria-label="Close">×</button>
+      <div class="modal-brand">
+        <span class="brand-mark sm">HJ</span>
+        <div>
+          <p class="eyebrow" data-hi="रीडर अकाउंट" data-en="READER ACCOUNT">रीडर अकाउंट</p>
+          <h2 id="authTitle" data-hi="लॉगिन करें" data-en="Sign in">लॉगिन करें</h2>
+        </div>
+      </div>
+      <p class="muted" data-hi="खबरें पढ़ने के लिए लॉगिन ज़रूरी नहीं है। सेव, लाइक और कमेंट के लिए अकाउंट इस्तेमाल करें।" data-en="Reading is always free without login. Sign in to save articles, like & comment.">खबरें पढ़ने के लिए लॉगिन ज़रूरी नहीं है। सेव, लाइक और कमेंट के लिए अकाउंट इस्तेमाल करें।</p>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-auth-tab="signin" data-hi="लॉगिन" data-en="Sign in">लॉगिन</button>
+        <button type="button" class="auth-tab" data-auth-tab="signup" data-hi="नया अकाउंट" data-en="Create account">नया अकाउंट</button>
+      </div>
+
+      <form id="authForm">
+        <label id="authNameLabel" class="hidden">
+          <span data-hi="आपका नाम" data-en="Your name">आपका नाम</span>
+          <input id="authName" type="text" maxlength="80" autocomplete="name" placeholder="e.g. Rohit Kumar">
+        </label>
+        <label>
+          <span data-hi="ईमेल" data-en="Email">ईमेल</span>
+          <input id="authEmail" type="email" required autocomplete="email" placeholder="you@example.com">
+        </label>
+        <label>
+          <span data-hi="पासवर्ड" data-en="Password">पासवर्ड</span>
+          <input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="••••••••">
+        </label>
+        <button id="authSubmitBtn" class="primary full" type="submit">Sign in</button>
+        <p id="authError" class="error"></p>
+        <p id="authSuccess" class="success-msg"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Saved Articles (Bookmarks) Modal -->
+  <div id="savedModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="savedTitle">
+    <div class="modal-card info-card">
+      <button type="button" class="close" data-close="savedModal" aria-label="Close">×</button>
+      <p class="eyebrow" data-hi="आपकी सूची" data-en="YOUR LIBRARY">आपकी सूची</p>
+      <h2 id="savedTitle" data-hi="सेव की गई खबरें" data-en="Saved Articles">सेव की गई खबरें</h2>
+      <div id="savedList" class="saved-list"></div>
+    </div>
+  </div>
+
+  <!-- Admin Login Modal (subtle footer / ?admin=1 access) -->
+  <div id="loginModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="modal-card narrow">
+      <button type="button" class="close" data-close="loginModal" aria-label="Close">×</button>
+      <div class="modal-brand">
+        <span class="brand-mark sm">HJ</span>
+        <div>
+          <p class="eyebrow">EDITOR ACCESS</p>
+          <h2 id="loginTitle">Admin Login</h2>
+        </div>
+      </div>
+      <p class="muted">Sign in with your authorised Haryana Jan News editor account.</p>
+      <form id="loginForm">
+        <label>Email
+          <input id="loginEmail" type="email" required autocomplete="username" placeholder="editor@example.com">
+        </label>
+        <label>Password
+          <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••">
+        </label>
+        <button id="loginSubmitBtn" class="primary full" type="submit">Sign in</button>
+        <p id="loginError" class="error"></p>
+      </form>
+      <small class="muted">Admin accounts are managed in Supabase. Public sign-up is disabled.</small>
+    </div>
+  </div>
+
+  <!-- Admin Newsroom CMS Modal -->
+  <div id="editorModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+    <div class="modal-card editor-card">
+      <button type="button" class="close" data-close="editorModal" aria-label="Close">×</button>
+      <div class="editor-head">
+        <div>
+          <p class="eyebrow">NEWSROOM CMS</p>
+          <h2 id="editorTitle">Dashboard</h2>
+          <small id="adminEmailLabel" class="muted"></small>
+        </div>
+        <div class="editor-head-actions">
+          <button type="button" id="newStoryQuickBtn" class="primary">+ Write story</button>
+          <button type="button" id="logoutBtn" class="outline">Log out</button>
+        </div>
+      </div>
+
+      <div class="admin-stats" id="adminStats">
+        <div class="stat-box"><strong id="statTotal">0</strong><span>Total</span></div>
+        <div class="stat-box green"><strong id="statPublished">0</strong><span>Published</span></div>
+        <div class="stat-box amber"><strong id="statDraft">0</strong><span>Drafts</span></div>
+        <div class="stat-box red"><strong id="statBreaking">0</strong><span>Breaking</span></div>
+      </div>
+
+      <div class="editor-tabs">
+        <button type="button" class="tab active" data-tab="manage">Manage stories</button>
+        <button type="button" class="tab" data-tab="write" id="writeTabBtn">Write a story</button>
+      </div>
+
+      <div id="manageTab">
+        <div class="admin-filters">
+          <input type="search" id="adminSearch" placeholder="Search stories...">
+          <select id="adminStatusFilter" aria-label="Filter by status">
+            <option value="all">All status</option>
+            <option value="published">Published</option>
+            <option value="draft">Drafts</option>
+            <option value="breaking">Breaking only</option>
+          </select>
+          <select id="adminCatFilter" aria-label="Filter by category">
+            <option value="All">All categories</option>
+            <option>Haryana</option>
+            <option>Politics</option>
+            <option>Education</option>
+            <option>Jobs</option>
+            <option>Crime</option>
+            <option>Sports</option>
+            <option>India</option>
+            <option>World</option>
+          </select>
+        </div>
+        <div id="adminStories" class="admin-stories"></div>
+      </div>
+
+      <div id="writeTab" class="hidden">
+        <div id="editingBanner" class="editing-banner hidden">
+          <span>Editing existing story</span>
+          <button type="button" id="discardEditBtn" class="link-btn">Start new instead</button>
+        </div>
+
+        <form id="storyForm" class="story-form">
+          <input type="hidden" id="storyId">
+
+          <div class="form-grid">
+            <label>
+              <span class="label-row">Headline (Hindi) * <small id="titleHiCount">0/180</small></span>
+              <input id="titleHi" required maxlength="180" placeholder="खबर की हेडलाइन">
+            </label>
+            <label>
+              <span class="label-row">Headline (English) <small id="titleEnCount">0/180</small></span>
+              <input id="titleEn" maxlength="180" placeholder="English headline (optional)">
+            </label>
+          </div>
+
+          <div class="form-grid">
+            <label>
+              <span class="label-row">Summary (Hindi) * <small id="summaryHiCount">0/350</small></span>
+              <textarea id="summaryHi" rows="3" required maxlength="350" placeholder="संक्षिप्त सार..."></textarea>
+            </label>
+            <label>
+              <span class="label-row">Summary (English) <small id="summaryEnCount">0/350</small></span>
+              <textarea id="summaryEn" rows="3" maxlength="350" placeholder="Short summary (optional)..."></textarea>
+            </label>
+          </div>
+
+          <div class="form-grid">
+            <label>
+              <span class="label-row">Article (Hindi) * <small id="bodyHiCount">0 chars</small></span>
+              <textarea id="bodyHi" rows="8" required placeholder="पूरी खबर यहाँ लिखें..."></textarea>
+            </label>
+            <label>
+              <span class="label-row">Article (English) <small id="bodyEnCount">0 chars</small></span>
+              <textarea id="bodyEn" rows="8" placeholder="Full article in English (optional)..."></textarea>
+            </label>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label>Category
+                <select id="category">
+                  <option>Haryana</option>
+                  <option>Politics</option>
+                  <option>Education</option>
+                  <option>Jobs</option>
+                  <option>Crime</option>
+                  <option>Sports</option>
+                  <option>India</option>
+                  <option>World</option>
+                </select>
+              </label>
+
+              <label>Image URL (optional)
+                <input id="imageUrlInput" type="url" placeholder="https://example.com/photo.jpg">
+              </label>
+
+              <div class="toggle-group">
+                <label class="check"><input id="isBreaking" type="checkbox"> <span>Mark as <strong>Breaking News</strong></span></label>
+                <label class="check"><input id="isPublished" type="checkbox" checked> <span><strong>Publish immediately</strong></span></label>
+              </div>
+            </div>
+
+            <div>
+              <label>Cover Image (JPG, PNG or WebP · max 5 MB)
+                <div class="dropzone" id="imageDropzone">
+                  <input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp">
+                  <div id="dropzoneHint" class="dropzone-hint">
+                    <strong>Click to upload photo</strong>
+                    <span>or drag & drop (JPG, PNG, WebP)</span>
+                  </div>
+                  <div id="imagePreviewWrap" class="image-preview-wrap hidden">
+                    <img id="imagePreview" alt="Preview">
+                    <button type="button" id="removeImageBtn" class="remove-img-btn">Remove</button>
+                  </div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <p id="saveMessage" class="error"></p>
+          <div class="form-actions">
+            <button type="button" id="cancelEdit" class="outline">Cancel</button>
+            <button type="button" id="previewDraftBtn" class="outline">Preview</button>
+            <button type="submit" id="saveStoryBtn" class="primary">Save & Publish</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Article Reader Modal -->
+  <div id="articleModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Article reader">
+    <div class="modal-card article-card">
+      <div class="reading-progress" id="readingProgress"></div>
+      <div class="article-toolbar">
+        <div class="article-toolbar-left">
+          <button type="button" id="articleLangToggle" class="tool-chip">EN</button>
+          <button type="button" id="fontSmaller" class="tool-chip">A-</button>
+          <button type="button" id="fontReset" class="tool-chip">A</button>
+          <button type="button" id="fontLarger" class="tool-chip">A+</button>
+        </div>
+        <button type="button" class="close inline-close" data-close="articleModal" aria-label="Close">×</button>
+      </div>
+      <div id="articleContent"></div>
+    </div>
+  </div>
+
+  <!-- Info Modal -->
+  <div id="infoModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Information">
+    <div class="modal-card info-card">
+      <button type="button" class="close" data-close="infoModal" aria-label="Close">×</button>
+      <div id="infoContent"></div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Confirm">
+    <div class="modal-card narrow confirm-card">
+      <p class="eyebrow">CONFIRM</p>
+      <h3 id="confirmTitle">Delete this story?</h3>
+      <p id="confirmText" class="muted">This action cannot be undone.</p>
+      <div class="form-actions">
+        <button type="button" id="confirmCancel" class="outline">Cancel</button>
+        <button type="button" id="confirmOk" class="danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

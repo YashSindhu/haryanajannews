@@ -1,0 +1,17 @@
+{
+  "name": "Haryana Jan News",
+  "short_name": "HJN News",
+  "description": "हरियाणा की आवाज़, जनता की खबर — Haryana, India and World news in Hindi & English.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d1526",
+  "theme_color": "#d91e2e",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

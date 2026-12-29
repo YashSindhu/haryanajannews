@@ -30,6 +30,25 @@ create table if not exists public.news (
   updated_at timestamptz not null default now()
 );
 
+create index if not exists news_status_published_idx
+  on public.news (status, published_at desc nulls last, created_at desc);
+
+create index if not exists news_category_idx
+  on public.news (category);
+
+create or replace function public.set_hjn_updated_at()
+returns trigger language plpgsql as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_news_updated_at on public.news;
+create trigger trg_news_updated_at
+  before update on public.news
+  for each row execute function public.set_hjn_updated_at();
+
 alter table public.news enable row level security;
 alter table public.admin_users enable row level security;
 
@@ -77,6 +96,81 @@ drop policy if exists "Admins can delete news images" on storage.objects;
 create policy "Admins can delete news images" on storage.objects
 for delete to authenticated using (bucket_id = 'news-images' and public.is_hjn_admin());
 
--- Recommended: disable public sign-ups in Supabase Authentication settings.
+-- Recommended: keep Admin access restricted strictly to UUIDs listed in public.admin_users.
+-- Public reader sign-up (optional) NEVER grants admin rights.
 -- Add your own admin UUID after creating your account:
 -- insert into public.admin_users (user_id) values ('PASTE-AUTH-USER-UUID-HERE');
+
+-- ============================================================
+-- OPTIONAL READER FEATURES (Bookmarks, Likes & Comments)
+-- Safe to run on top of existing schema.
+-- ============================================================
+
+create table if not exists public.bookmarks (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  news_id uuid not null references public.news(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, news_id)
+);
+
+alter table public.bookmarks enable row level security;
+
+drop policy if exists "Users read own bookmarks" on public.bookmarks;
+create policy "Users read own bookmarks" on public.bookmarks
+for select using (user_id = auth.uid());
+
+drop policy if exists "Users insert own bookmarks" on public.bookmarks;
+create policy "Users insert own bookmarks" on public.bookmarks
+for insert with check (user_id = auth.uid());
+
+drop policy if exists "Users delete own bookmarks" on public.bookmarks;
+create policy "Users delete own bookmarks" on public.bookmarks
+for delete using (user_id = auth.uid());
+
+create table if not exists public.article_likes (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  news_id uuid not null references public.news(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, news_id)
+);
+
+create index if not exists article_likes_news_idx on public.article_likes (news_id);
+
+alter table public.article_likes enable row level security;
+
+drop policy if exists "Public can read article likes" on public.article_likes;
+create policy "Public can read article likes" on public.article_likes
+for select using (true);
+
+drop policy if exists "Users insert own likes" on public.article_likes;
+create policy "Users insert own likes" on public.article_likes
+for insert with check (user_id = auth.uid());
+
+drop policy if exists "Users delete own likes" on public.article_likes;
+create policy "Users delete own likes" on public.article_likes
+for delete using (user_id = auth.uid());
+
+create table if not exists public.comments (
+  id uuid primary key default gen_random_uuid(),
+  news_id uuid not null references public.news(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  author_name text not null check (char_length(trim(author_name)) between 1 and 80),
+  body text not null check (char_length(trim(body)) between 1 and 1000),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists comments_news_created_idx on public.comments (news_id, created_at desc);
+
+alter table public.comments enable row level security;
+
+drop policy if exists "Public can read comments" on public.comments;
+create policy "Public can read comments" on public.comments
+for select using (true);
+
+drop policy if exists "Authenticated users can post comments" on public.comments;
+create policy "Authenticated users can post comments" on public.comments
+for insert to authenticated with check (user_id = auth.uid());
+
+drop policy if exists "Users or admins can delete comments" on public.comments;
+create policy "Users or admins can delete comments" on public.comments
+for delete using (user_id = auth.uid() or public.is_hjn_admin());
