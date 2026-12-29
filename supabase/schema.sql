@@ -203,20 +203,39 @@ create policy "Admins can delete news tips" on public.news_tips
 for delete using (public.is_hjn_admin());
 
 -- ============================================================
--- ONE-CLICK TEAM / ADMIN MANAGEMENT (Admins only)
--- Manage editors by email directly inside the Newsroom Dashboard.
+-- ONE-CLICK TEAM / ADMIN MANAGEMENT (Owner / Super Admin Lock)
+-- First admin in admin_users (by created_at) is the permanent Owner.
+-- Only the Owner can add or remove other admins; nobody can remove the Owner.
 -- ============================================================
 
+create or replace function public.hjn_owner_id()
+returns uuid
+language sql stable security definer set search_path = public
+as $$
+  select user_id from public.admin_users order by created_at asc limit 1;
+$$;
+
+create or replace function public.is_hjn_owner()
+returns boolean
+language sql stable security definer set search_path = public
+as $$
+  select auth.uid() is not null and auth.uid() = public.hjn_owner_id();
+$$;
+
+drop function if exists public.hjn_list_admins();
 create or replace function public.hjn_list_admins()
-returns table (user_id uuid, email text, created_at timestamptz)
+returns table (user_id uuid, email text, created_at timestamptz, is_owner boolean)
 language plpgsql security definer set search_path = public, auth
 as $$
+declare
+  v_owner uuid;
 begin
   if not public.is_hjn_admin() then
     raise exception 'Not authorized';
   end if;
+  v_owner := public.hjn_owner_id();
   return query
-    select a.user_id, u.email::text, a.created_at
+    select a.user_id, u.email::text, a.created_at, (a.user_id = v_owner)
     from public.admin_users a
     join auth.users u on u.id = a.user_id
     order by a.created_at asc;
@@ -230,8 +249,8 @@ as $$
 declare
   v_uid uuid;
 begin
-  if not public.is_hjn_admin() then
-    raise exception 'Not authorized';
+  if not public.is_hjn_owner() then
+    raise exception 'Only the Owner (Super Admin) can add admins.';
   end if;
   select id into v_uid
   from auth.users
@@ -251,20 +270,24 @@ returns text
 language plpgsql security definer set search_path = public
 as $$
 begin
-  if not public.is_hjn_admin() then
-    raise exception 'Not authorized';
+  if not public.is_hjn_owner() then
+    raise exception 'Only the Owner (Super Admin) can remove admins.';
   end if;
-  if target_user_id = auth.uid() then
-    raise exception 'You cannot remove yourself.';
+  if target_user_id = public.hjn_owner_id() or target_user_id = auth.uid() then
+    raise exception 'The Owner account cannot be removed.';
   end if;
   delete from public.admin_users where user_id = target_user_id;
   return 'Admin removed';
 end;
 $$;
 
+revoke all on function public.hjn_owner_id() from public, anon;
+revoke all on function public.is_hjn_owner() from public, anon;
 revoke all on function public.hjn_list_admins() from public, anon;
 revoke all on function public.hjn_add_admin_by_email(text) from public, anon;
 revoke all on function public.hjn_remove_admin(uuid) from public, anon;
+grant execute on function public.hjn_owner_id() to authenticated;
+grant execute on function public.is_hjn_owner() to authenticated;
 grant execute on function public.hjn_list_admins() to authenticated;
 grant execute on function public.hjn_add_admin_by_email(text) to authenticated;
 grant execute on function public.hjn_remove_admin(uuid) to authenticated;

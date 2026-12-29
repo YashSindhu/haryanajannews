@@ -1141,23 +1141,35 @@
     $("teamMsg").textContent = "";
     const { data, error } = await sb.rpc("hjn_list_admins");
     if (error) {
+      $("addAdminForm").classList.add("hidden");
       $("adminTeamList").innerHTML = `<p class="muted" style="padding:12px 0;">One-time setup: run the <code>hjn_list_admins</code> block from <code>supabase/schema.sql</code> in Supabase SQL Editor to manage admins by email here.</p>`;
       return;
     }
     const rows = data || [];
-    $("adminTeamList").innerHTML = rows
-      .map((a) => {
-        const isSelf = state.currentUser && state.currentUser.id === a.user_id;
-        return `
-          <div class="team-row">
-            <div>
-              <strong>${esc(a.email || a.user_id)} ${isSelf ? `<span class="pill pill-pub">You</span>` : ""}</strong>
-              <small>Added ${esc(timeAgo(a.created_at))}</small>
-            </div>
-            ${isSelf ? "" : `<button type="button" class="outline-sm delete" data-remove-admin="${esc(a.user_id)}" data-admin-email="${esc(a.email || "")}">Remove</button>`}
-          </div>`;
-      })
-      .join("");
+    const ownerRow = rows.find((a) => a.is_owner) || rows[0];
+    const amOwner = Boolean(ownerRow && state.currentUser && state.currentUser.id === ownerRow.user_id);
+    $("addAdminForm").classList.toggle("hidden", !amOwner);
+    if (!amOwner) {
+      $("teamOk").textContent = "";
+      $("teamMsg").textContent = "";
+    }
+
+    $("adminTeamList").innerHTML =
+      (!amOwner ? `<p class="muted" style="margin:0 0 10px;">Only the Owner (Super Admin) can add or remove admins.</p>` : "") +
+      rows
+        .map((a) => {
+          const isOwner = Boolean(a.is_owner || (ownerRow && a.user_id === ownerRow.user_id));
+          const isSelf = state.currentUser && state.currentUser.id === a.user_id;
+          return `
+            <div class="team-row">
+              <div>
+                <strong>${esc(a.email || a.user_id)} ${isOwner ? `<span class="pill pill-break">Owner</span>` : ""} ${isSelf ? `<span class="pill pill-pub">You</span>` : ""}</strong>
+                <small>Added ${esc(timeAgo(a.created_at))}</small>
+              </div>
+              ${amOwner && !isOwner && !isSelf ? `<button type="button" class="outline-sm delete" data-remove-admin="${esc(a.user_id)}" data-admin-email="${esc(a.email || "")}">Remove</button>` : ""}
+            </div>`;
+        })
+        .join("");
     $("adminTeamList").querySelectorAll("[data-remove-admin]").forEach((btn) => {
       btn.onclick = () => {
         askConfirm(
